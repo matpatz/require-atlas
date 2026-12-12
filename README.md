@@ -62,6 +62,13 @@ code --install-extension require-atlas.vsix
 Grab the file from [Releases](https://github.com/matpatz/require-atlas/releases).
 `Ctrl+Shift+P` → `Developer: Reload Window` after installing.
 
+Open VSX (used by VSCodium, Cursor and Gitpod) also serves it once published:
+
+```powershell
+curl.exe -L -o require-atlas.vsix https://open-vsx.org/api/matpatz/require-atlas/latest/file/matpatz.require-atlas-1.0.0.vsix
+code --install-extension require-atlas.vsix
+```
+
 ## Development
 
 ```powershell

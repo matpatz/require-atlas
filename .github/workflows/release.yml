@@ -7,12 +7,16 @@ on:
 
 permissions:
   contents: write
+  # Required for Open VSX trusted publishing: the workflow mints a short-lived
+  # OIDC ID token instead of using a stored secret.
+  id-token: write
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    # Job-level so the `if` conditions below can read them; a missing secret
-    # arrives as an empty string and skips that publish step.
+    # Matches the environment pinned on the Open VSX trusted publisher entry.
+    # Remove this and the pin together, or publishing will be rejected.
+    environment: publish
     env:
       OVSX_PAT: ${{ secrets.OVSX_PAT }}
       VSCE_PAT: ${{ secrets.VSCE_PAT }}
@@ -35,9 +39,16 @@ jobs:
         with:
           files: require-atlas.vsix
 
-      - name: Publish to Open VSX
+      # Open VSX refuses trusted publishing until the extension has one active
+      # version, so the first release needs OVSX_PAT. Once registered, delete
+      # the secret and this falls through to the OIDC branch.
+      - name: Publish to Open VSX with an access token
         if: env.OVSX_PAT != ''
-        run: npx --yes ovsx publish require-atlas.vsix --pat "$OVSX_PAT"
+        run: npx --yes ovsx@latest publish --packagePath require-atlas.vsix --pat "$OVSX_PAT"
+
+      - name: Publish to Open VSX (trusted publisher)
+        if: env.OVSX_PAT == ''
+        run: npx --yes ovsx@latest publish --packagePath require-atlas.vsix --trusted-publishing
 
       - name: Publish to the VS Code Marketplace
         if: env.VSCE_PAT != ''
