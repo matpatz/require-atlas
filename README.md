@@ -51,6 +51,17 @@ resolves to, the way Roblox Studio does.
 interpolated backtick strings, instance chains the project does not define, and
 targets that exist only in the generated bundle.
 
+## Install
+
+From a VSIX (any VS Code, VSCodium or Cursor build):
+
+```powershell
+code --install-extension require-atlas.vsix
+```
+
+Grab the file from [Releases](https://github.com/matpatz/require-atlas/releases).
+`Ctrl+Shift+P` → `Developer: Reload Window` after installing.
+
 ## Development
 
 ```powershell
