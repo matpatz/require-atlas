@@ -2,7 +2,7 @@
   "name": "require-atlas",
   "displayName": "Require Atlas",
   "description": "Ctrl+click or Go to Definition from a Luau require to its file, through darklua aliases, .luaurc and Roblox instance chains.",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "publisher": "matpatz",
   "license": "MIT",
   "repository": {
