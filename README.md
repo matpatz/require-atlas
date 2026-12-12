@@ -1,3 +1,5 @@
+<p align="center"><img src="media/icon.png" alt="Require Atlas" width="96" /></p>
+
 # Require Atlas
 
 Ctrl+click (Go to Definition also works) on a Luau `require` to open the file it
