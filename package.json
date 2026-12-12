@@ -1,0 +1,110 @@
+{
+  "name": "require-atlas",
+  "displayName": "Require Atlas",
+  "description": "Ctrl+click or Go to Definition from a Luau require to its file, through darklua aliases, .luaurc and Roblox instance chains.",
+  "version": "1.0.0",
+  "publisher": "matpatz",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/matpatz/require-atlas.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "luau",
+    "roblox",
+    "darklua",
+    "rojo",
+    "require",
+    "go-to-definition",
+    "ctrl-click",
+    "navigation",
+    "luau-lsp",
+    "vscode-extension"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onLanguage:lua",
+    "onLanguage:luau"
+  ],
+  "main": "./dist/extension.js",
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test \"out/test/*.test.js\"",
+    "check": "npm run typecheck && npm test && npm run build",
+    "vscode:prepublish": "npm run build",
+    "package": "npm run build && npx --yes @vscode/vsce package --no-dependencies --out require-atlas.vsix"
+  },
+  "contributes": {
+    "configuration": {
+      "title": "Require Atlas",
+      "properties": {
+        "requireAtlas.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable require links and definition jumps."
+        },
+        "requireAtlas.instanceRequires": {
+          "type": "boolean",
+          "default": true,
+          "description": "Link Roblox instance requires such as `require(script.Parent.Foo)` and `require(game.ServerScriptService.Foo)` by mapping them onto the source tree."
+        },
+        "requireAtlas.sourceRoot": {
+          "type": "string",
+          "default": "src",
+          "description": "Source tree that mirrors the Roblox DataModel. Relative paths resolve against the workspace folder and fall back to the workspace root when the directory does not exist."
+        },
+        "requireAtlas.configFile": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the darklua config. Empty means search upwards from the current file for .darklua.json5, .darklua.json, darklua.json5 or darklua.json."
+        },
+        "requireAtlas.projectFile": {
+          "type": "string",
+          "default": "",
+          "description": "Rojo project (default.project.json) or sourcemap used to map instance requires onto files. Empty auto-detects default.project.json, a single *.project.json at the workspace root, or the config's rojo_sourcemap."
+        },
+        "requireAtlas.bundleDirectories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            ".bundle",
+            "bundle"
+          ],
+          "description": "Directories that hold staged copies of the source tree. Alias targets under one of these are remapped onto sourceRoot."
+        },
+        "requireAtlas.aliases": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Extra darklua aliases merged over the ones read from the config file. Values are directories relative to the workspace root."
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "json5": "^2.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2"
+  }
+}
