@@ -220,15 +220,18 @@ function readQuotedString(Text: string, Start: number): { Value: string; End: nu
 				continue;
 			}
 			if (Escaped === "x") {
-				Pieces.push(String.fromCharCode(parseInt(Text.slice(Index + 2, Index + 4), 16) || 0));
-				Index += 4;
-				continue;
+				const Hex = /^[0-9A-Fa-f]{1,2}/.exec(Text.slice(Index + 2));
+				if (Hex) {
+					Pieces.push(String.fromCharCode(parseInt(Hex[0]!, 16)));
+					Index += 2 + Hex[0].length;
+					continue;
+				}
 			}
 			if (Escaped === "u") {
 				const Match = /^\{([0-9A-Fa-f]+)\}/.exec(Text.slice(Index + 2));
 				if (Match) {
 					Pieces.push(String.fromCodePoint(parseInt(Match[1]!, 16)));
-					Index += 2 + Match[0].length + 1;
+					Index += 2 + Match[0].length;
 					continue;
 				}
 			}

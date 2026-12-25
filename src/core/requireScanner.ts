@@ -83,13 +83,37 @@ function parseInstanceChain(Tokens: Token[], StartIndex: number): ParsedChain | 
 			continue;
 		}
 
+		// Luau allows `script["Parent"]` and `script["WaitForChild"]("Foo")`
+		// alongside the dot forms.
 		if (Token.Kind === "punct" && Token.Value === "[") {
 			const Name = Tokens[Index + 1];
 			const Close = Tokens[Index + 2];
 			if (!Name || Name.Kind !== "string" || Name.Interpolated || !Close || Close.Kind !== "punct" || Close.Value !== "]") {
 				break;
 			}
-			Operations.push({ Kind: "child", Name: Name.Value });
+			const Member = Name.Value;
+			if (Member === "Parent") {
+				Operations.push({ Kind: "parent" });
+				End = Close.End;
+				Index += 3;
+				continue;
+			}
+			if (INSTANCE_METHODS.has(Member)) {
+				const Open = Tokens[Index + 3];
+				const Argument = Tokens[Index + 4];
+				if (!Open || Open.Kind !== "punct" || Open.Value !== "(" || !Argument || Argument.Kind !== "string" || Argument.Interpolated) {
+					break;
+				}
+				const Closed = findCallEnd(Tokens, Index + 3);
+				if (!Closed) {
+					break;
+				}
+				Operations.push(Member === "GetService" ? { Kind: "service", Name: Argument.Value } : { Kind: "child", Name: Argument.Value });
+				End = Closed.End;
+				Index = Closed.Index + 1;
+				continue;
+			}
+			Operations.push({ Kind: "child", Name: Member });
 			End = Close.End;
 			Index += 3;
 			continue;
@@ -125,10 +149,10 @@ function parseInstanceChain(Tokens: Token[], StartIndex: number): ParsedChain | 
 }
 
 /**
- * Finds every `require` call whose single argument is either a string literal
- * or a Roblox instance chain. Requires inside comments, strings, member calls
- * (`object.require(...)`) and interpolated strings are skipped because they
- * cannot be resolved.
+ * Finds every `require` call or shorthand (`require "x"`, `require[[x]]`)
+ * whose argument is either a string literal or a Roblox instance chain.
+ * Requires inside comments, strings, member calls (`object.require(...)`) and
+ * interpolated strings are skipped because they cannot be resolved.
  */
 export function scanRequires(Text: string): RequireReference[] {
 	const Tokens = significantTokens(Text);
@@ -144,16 +168,14 @@ export function scanRequires(Text: string): RequireReference[] {
 		if (Previous && Previous.Kind === "punct" && (Previous.Value === "." || Previous.Value === ":")) {
 			continue;
 		}
-		if (Previous && Previous.Kind === "name" && Previous.Value === "function") {
+		if (Previous && Previous.Kind === "name" && (Previous.Value === "function" || Previous.Value === "local")) {
 			continue;
 		}
 
 		const Open = Tokens[Index + 1];
-		if (!Open || Open.Kind !== "punct" || Open.Value !== "(") {
-			continue;
-		}
-
-		const Argument = Tokens[Index + 2];
+		const HasCall = Open !== undefined && Open.Kind === "punct" && Open.Value === "(";
+		const ArgumentIndex = HasCall ? Index + 2 : Index + 1;
+		const Argument = Tokens[ArgumentIndex];
 		if (!Argument) {
 			continue;
 		}
@@ -162,12 +184,21 @@ export function scanRequires(Text: string): RequireReference[] {
 			if (Argument.Interpolated) {
 				continue;
 			}
+			// Shorthand requires must sit directly after the name (allowing for
+			// whitespace); anything further away is a different construct.
+			if (!HasCall && Argument.Start > Token.End + 1) {
+				continue;
+			}
 			References.push({ Kind: "string", Start: Argument.Start, End: Argument.End, Specifier: Argument.Value });
 			continue;
 		}
 
-		const Chain = parseInstanceChain(Tokens, Index + 2);
-		if (Chain && Chain.Operations.length > 0) {
+		if (!HasCall) {
+			continue;
+		}
+
+		const Chain = parseInstanceChain(Tokens, ArgumentIndex);
+		if (Chain) {
 			References.push({
 				Kind: "instance",
 				Start: Argument.Start,

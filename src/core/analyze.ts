@@ -101,31 +101,28 @@ export async function analyzeDocument(
 	FilePath: string,
 	Options: AnalyzeOptions,
 ): Promise<ResolvedLink[]> {
-	const Links: ResolvedLink[] = [];
+	const References = scanRequires(Text);
 
-	for (const Reference of scanRequires(Text)) {
-		if (Reference.Kind === "string") {
-			const Target = await resolveStringReference(Reference.Specifier, FilePath, Options);
-			if (Target) {
-				Links.push({ Start: Reference.Start, End: Reference.End, Target });
+	const Resolved = await Promise.all(
+		References.map(async (Reference): Promise<ResolvedLink | undefined> => {
+			if (Reference.Kind === "string") {
+				const Target = await resolveStringReference(Reference.Specifier, FilePath, Options);
+				return Target ? { Start: Reference.Start, End: Reference.End, Target } : undefined;
 			}
-			continue;
-		}
 
-		if (!Options.InstanceRequires) {
-			continue;
-		}
-		const Target = await resolveInstanceReference(
-			Options.FileSystem,
-			Options.Project,
-			FilePath,
-			Reference.Root,
-			Reference.Operations,
-		);
-		if (Target) {
-			Links.push({ Start: Reference.Start, End: Reference.End, Target });
-		}
-	}
+			if (!Options.InstanceRequires) {
+				return undefined;
+			}
+			const Target = await resolveInstanceReference(
+				Options.FileSystem,
+				Options.Project,
+				FilePath,
+				Reference.Root,
+				Reference.Operations,
+			);
+			return Target ? { Start: Reference.Start, End: Reference.End, Target } : undefined;
+		}),
+	);
 
-	return finalize(Links);
+	return finalize(Resolved.filter((Link): Link is ResolvedLink => Link !== undefined));
 }

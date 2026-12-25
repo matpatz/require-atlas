@@ -29,6 +29,22 @@ test("flags interpolated backtick strings", () => {
 	assert.equal(Strings[1]!.Interpolated, false);
 });
 
+test("reads \\u{...} escapes without swallowing the closing quote", () => {
+	const Tokens = significantTokens('local A = "\\u{46}oo" local B = 2');
+	const Strings = Tokens.filter((Token) => Token.Kind === "string");
+	assert.equal(Strings.length, 1);
+	assert.equal(Strings[0]!.Value, "Foo");
+	assert.ok(Tokens.some((Token) => Token.Kind === "number" && Token.Value === "2"));
+});
+
+test("reads \\x escapes without swallowing the closing quote", () => {
+	const Tokens = significantTokens('local A = "\\x46oo" local B = 2');
+	const Strings = Tokens.filter((Token) => Token.Kind === "string");
+	assert.equal(Strings.length, 1);
+	assert.equal(Strings[0]!.Value, "Foo");
+	assert.ok(Tokens.some((Token) => Token.Kind === "number" && Token.Value === "2"));
+});
+
 test("distinguishes concat and vararg punctuation", () => {
 	const Values = tokenize("a..b...c").map((Token) => Token.Value).filter((Value) => Value === ".." || Value === "...");
 	assert.deepEqual(Values, ["..", "..."]);

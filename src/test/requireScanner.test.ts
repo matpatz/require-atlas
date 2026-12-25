@@ -58,15 +58,59 @@ test("ignores requires in comments, strings, member calls and variables", () => 
 		'local Member = object.require("@server/Member")',
 		"local Variable = require(Dynamic)",
 		"function require() end",
+		"local require = 5",
 	].join("\n");
 
 	assert.deepEqual(scanRequires(Text), []);
 });
 
-test("ignores require without a call", () => {
-	assert.deepEqual(scanRequires('local Thing = require "@server/Ast"'), []);
+test("finds require shorthand with string and long-bracket arguments", () => {
+	const Text = ['local Thing = require "@server/Ast"', "local Other = require[[./Other]]"].join("\n");
+
+	const References = scanRequires(Text);
+	assert.equal(References.length, 2);
+	for (const Reference of References) {
+		assert.equal(Reference.Kind, "string");
+		if (Reference.Kind === "string") {
+			assert.ok(Reference.Specifier);
+		}
+	}
+	if (References[0]!.Kind === "string") {
+		assert.equal(References[0]!.Specifier, "@server/Ast");
+	}
+	if (References[1]!.Kind === "string") {
+		assert.equal(References[1]!.Specifier, "./Other");
+	}
 });
 
-test("does not report a bare script require", () => {
-	assert.deepEqual(scanRequires("require(script)"), []);
+test("finds bare instance requires", () => {
+	const References = scanRequires("require(script)");
+	assert.equal(References.length, 1);
+	const Reference = References[0]!;
+	assert.equal(Reference.Kind, "instance");
+	if (Reference.Kind === "instance") {
+		assert.equal(Reference.Root, "script");
+		assert.deepEqual(Reference.Operations, []);
+	}
+});
+
+test("ignores require shorthand with non-string arguments", () => {
+	assert.deepEqual(scanRequires("local Thing = require Dynamic"), []);
+});
+
+test("reads bracket member access on instance chains", () => {
+	const References = scanRequires([
+		'require(script["Parent"]["Builder"])',
+		'require(script["Parent"]:WaitForChild("Builder"))',
+	].join("\n"));
+	assert.equal(References.length, 2);
+	for (const Reference of References) {
+		assert.equal(Reference.Kind, "instance");
+		if (Reference.Kind === "instance") {
+			assert.deepEqual(Reference.Operations, [
+				{ Kind: "parent" },
+				{ Kind: "child", Name: "Builder" },
+			]);
+		}
+	}
 });

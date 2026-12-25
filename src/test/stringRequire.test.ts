@@ -69,6 +69,12 @@ test("merges user aliases over the config file", async () => {
 	assert.equal(Links[0]?.Target, "C:/ws/src/ReplicatedStorage/Lib/Pledge.module.lua");
 });
 
+test("resolves the require shorthand without parentheses", async () => {
+	assert.equal(await singleTarget('require "@server/Ast/Normalize"'), `${APP_ROOT}/Ast/Normalize.module.lua`);
+	assert.equal(await singleTarget('require[[./Ast/Builder]]'), `${APP_ROOT}/Ast/Builder.module.lua`);
+	assert.equal(await singleTarget('local Thing = require "@shared/Loader"'), "C:/ws/src/ReplicatedStorage/Shared/Loader.module.lua");
+});
+
 test("leaves unresolvable requires unlinked", async () => {
 	assert.equal(await singleTarget('require("@server/Missing/Thing")'), undefined);
 	assert.equal(await singleTarget('require("@unknown/Ast")'), undefined);
